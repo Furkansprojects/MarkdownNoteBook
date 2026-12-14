@@ -354,8 +354,6 @@ browser profile sees exactly the same state.
 
 ## Ideas for later
 
-- User accounts + sync between devices
 - Share a read-only note by link
 - Image paste / attachments
 - Mermaid diagrams and KaTeX math
-- Offline-first PWA (would add `sw.js` + a manifest)
