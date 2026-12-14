@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Markdown Notebook</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app" id="app">
+
+    <!-- ───────── Sidebar ───────── -->
+    <aside class="sidebar" aria-label="Notes">
+      <header class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6.5A2.5 2.5 0 0 1 4 18.5z"/>
+            <path d="M8 8h8M8 12h8M8 16h5"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <strong>Markdown Notebook</strong>
+          <small class="tagline">your notes, in plain text</small>
+        </div>
+        <button class="icon-btn" id="theme-btn" type="button" title="Toggle light / dark theme" aria-label="Toggle theme">
+          <svg class="ico-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+          </svg>
+          <svg class="ico-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5z"/>
+          </svg>
+        </button>
+      </header>
+
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+        </svg>
+        <input id="search" type="search" placeholder="Search notes…" autocomplete="off" aria-label="Search notes"
+               title="Try tag:work pinned:true before:2026-01-31 after:2026-01-01">
+        <button id="search-help" class="search-help" type="button" title="Search syntax and history" aria-label="Search help">?</button>
+        <div id="search-history" class="search-history" hidden></div>
+      </div>
+
+      <button id="new-btn" class="new-btn" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        <span class="new-label">New note</span>
+        <kbd>n</kbd>
+      </button>
+
+      <div class="views-row" role="tablist" aria-label="Note views">
+        <button type="button" class="view-btn active" data-view="notes" aria-selected="true">Notes</button>
+        <button type="button" class="view-btn" data-view="trash" aria-selected="false">Trash <span id="trash-count"></span></button>
+        <button type="button" class="view-btn" data-view="archive" aria-selected="false">Archive <span id="archive-count"></span></button>
+      </div>
+
+      <div id="saved-views" class="saved-views" hidden></div>
+
+      <div id="smart-views" class="smart-views" role="tablist" aria-label="Smart views">
+        <button type="button" class="smart-chip active" data-smart="all" role="tab" aria-selected="true">All</button>
+        <button type="button" class="smart-chip" data-smart="untagged" role="tab" aria-selected="false">Untagged</button>
+        <button type="button" class="smart-chip" data-smart="orphans" role="tab" aria-selected="false">No links</button>
+        <button type="button" class="smart-chip" data-smart="stale" role="tab" aria-selected="false">Stale</button>
+        <button type="button" class="smart-chip" data-smart="empty" role="tab" aria-selected="false">Empty</button>
+        <button type="button" class="smart-chip" data-smart="broken" role="tab" aria-selected="false" title="Wiki links pointing at notes that do not exist">Broken <span id="broken-count" class="count-pill" hidden>0</span></button>
+      </div>
+
+      <div class="list-head">
+        <span id="list-count">0 notes</span>
+        <select id="sort" class="sort-select" aria-label="Sort notes" title="Sort notes">
+          <option value="updated">Recently edited</option>
+          <option value="created">Newest first</option>
+          <option value="title">Title A → Z</option>
+        </select>
+      </div>
+
+      <div id="tag-filter-bar" class="tag-filter-bar" hidden>
+        <span class="tf-label">Tag</span>
+        <span id="tag-filter-chip" class="tag-chip active-tag"></span>
+        <button id="clear-tag" class="link-btn" type="button">clear</button>
+      </div>
+
+      <div class="list-wrap">
+        <ul id="note-list" class="note-list" role="list"></ul>
+      </div>
+
+      <details id="recent-panel" class="tags-panel recent-panel">
+        <summary>
+          <span>Recent</span>
+          <span id="recent-count" class="muted"></span>
+        </summary>
+        <div id="recent-list" class="recent-list"></div>
+      </details>
+
+      <details id="tags-panel" class="tags-panel">
+        <summary>
+          <span>Tags</span>
+          <span id="tags-summary-count" class="muted"></span>
+        </summary>
+        <div id="tag-cloud" class="tag-cloud"></div>
+        <p id="tags-hint" class="muted small">Click a tag to filter. Double-click to rename.</p>
+      </details>
+
+      <footer class="sidebar-foot">
+        <span class="dot" id="conn-dot" data-state="ok"></span>
+        <span id="conn-text">Local · saved on your machine</span>
+        <button id="backup-chip" class="backup-chip" type="button" hidden>Back up</button>
+      </footer>
+    </aside>
+
+    <!-- ───────── Workspace ───────── -->
+    <main class="workspace">
+      <header class="toolbar">
+        <div class="toolbar-left">
+          <button class="icon-btn only-mobile" id="menu-btn" type="button" title="Notes list" aria-label="Open notes list">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+          <div class="doc-title">
+            <h1 id="doc-heading">New note</h1>
+            <span id="meta" class="meta">Not saved yet</span>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <div class="segmented" role="tablist" aria-label="View mode">
+            <button type="button" role="tab" class="seg-btn" data-mode="write" title="Editor + preview">Split</button>
+            <button type="button" role="tab" class="seg-btn" data-mode="edit" title="Editor only">Write</button>
+            <button type="button" role="tab" class="seg-btn" data-mode="read" title="Preview only">Read</button>
+          </div>
+          <button id="toc-btn" class="icon-btn" type="button" title="Outline, links & similar notes (O)" aria-label="Outline panel" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M4 6h10M4 12h16M4 18h7"/><circle cx="18" cy="6" r="1.4"/><circle cx="15" cy="18" r="1.4"/>
+            </svg>
+          </button>
+          <div class="more-wrap">
+            <button id="more-btn" class="icon-btn" type="button" title="More actions" aria-label="More actions" aria-haspopup="true" aria-expanded="false">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>
+              </svg>
+            </button>
+            <nav id="more-menu" class="more-menu" hidden aria-label="More actions">
+              <button type="button" data-cmd="palette"><span>Command palette</span><kbd>p</kbd></button>
+              <button type="button" data-cmd="copy-md"><span>Copy raw Markdown</span></button>
+              <button type="button" data-cmd="print"><span>Print / PDF</span></button>
+              <button type="button" data-cmd="focus"><span>Focus mode</span></button>
+              <div class="menu-sep"></div>
+              <button type="button" data-cmd="tasks"><span>Tasks across notes</span><kbd>t</kbd></button>
+              <button type="button" data-cmd="graph"><span>Link graph</span></button>
+              <button type="button" data-cmd="find"><span>Find &amp; replace</span><kbd>Ctrl F</kbd></button>
+              <button type="button" data-cmd="cleanup"><span>Clean up this note</span></button>
+              <button type="button" data-cmd="capture"><span>Quick capture to Inbox</span><kbd>c</kbd></button>
+              <div class="menu-sep"></div>
+              <button type="button" data-cmd="duplicate"><span>Duplicate note</span></button>
+              <button type="button" data-cmd="encrypt"><span id="encrypt-label">Encrypt this note</span></button>
+              <button type="button" data-cmd="archive"><span>Move to archive</span></button>
+              <button type="button" data-cmd="random"><span>Random note</span></button>
+              <div class="menu-sep"></div>
+              <button type="button" data-cmd="save-view"><span>Save current view</span></button>
+              <button type="button" data-cmd="stats"><span>Statistics</span></button>
+              <button type="button" data-cmd="settings"><span>Settings…</span></button>
+              <button type="button" data-cmd="shortcuts"><span>Keyboard shortcuts</span><kbd>?</kbd></button>
+            </nav>
+          </div>
+          <button id="pin-btn" class="icon-btn pin-btn" type="button" title="Pin this note" aria-label="Pin note" aria-pressed="false" hidden>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 17v5M8 3h8l-1 7 3 3H6l3-3z"/>
+            </svg>
+          </button>
+          <button id="history-btn" class="icon-btn" type="button" title="Version history" aria-label="Version history" hidden>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/>
+            </svg>
+          </button>
+          <button id="delete-btn" class="btn ghost-danger" type="button" hidden>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+            </svg>
+            <span class="btn-label">Delete</span>
+          </button>
+          <button id="save-btn" class="btn primary" type="button">
+            <span class="btn-label">Save</span>
+            <kbd>Ctrl S</kbd>
+          </button>
+        </div>
+      </header>
+
+      <div class="status-bar">
+        <span id="status" class="status" role="status" aria-live="polite"></span>
+        <span id="dirty-flag" class="dirty" hidden>Unsaved changes</span>
+        <span class="status-spacer"></span>
+        <span id="goal-wrap" class="goal" hidden title="Word goal">
+          <span class="goal-bar"><i id="goal-fill"></i></span>
+          <span id="goal-text" class="goal-text"></span>
+        </span>
+        <span id="stats" class="stats">0 words · 0 characters · 0 min read</span>
+      </div>
+
+      <div class="panes" id="panes" data-mode="write">
+        <section class="editor-pane" aria-label="Markdown editor">
+          <input id="title" class="title-input" type="text" placeholder="Give your note a title…" maxlength="200" autocomplete="off">
+          <div class="tags-wrap">
+          <div class="tags-row">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.6 13.4 12 22l-9-9V3h10z"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor"/>
+            </svg>
+            <input id="tags" type="text" placeholder="Add tags, comma separated" autocomplete="off" aria-label="Tags">
+          </div>
+          <div id="tag-suggest" class="tag-suggest" hidden></div>
+          </div>
+
+          <div class="format-bar" role="toolbar" aria-label="Markdown formatting">
+            <button type="button" class="fmt" data-fmt="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+            <button type="button" class="fmt" data-fmt="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+            <button type="button" class="fmt" data-fmt="h2" title="Heading">H2</button>
+            <button type="button" class="fmt" data-fmt="quote" title="Quote">❝</button>
+            <button type="button" class="fmt" data-fmt="code" title="Inline code">&lt;/&gt;</button>
+            <button type="button" class="fmt" data-fmt="codeblock" title="Code block">{ }</button>
+            <button type="button" class="fmt" data-fmt="ul" title="Bullet list">• List</button>
+            <button type="button" class="fmt" data-fmt="ol" title="Numbered list">1. List</button>
+            <button type="button" class="fmt" data-fmt="task" title="Task list">☑ Task</button>
+            <button type="button" class="fmt" data-fmt="link" title="Link">↗ Link</button>
+            <button type="button" class="fmt" data-fmt="hr" title="Horizontal rule">― Rule</button>
+            <button type="button" class="fmt" data-fmt="table" title="Table">▦ Table</button>
+          </div>
+
+          <div id="find-bar" class="find-bar" hidden>
+            <input id="find-input" type="text" placeholder="Find…" aria-label="Find text">
+            <input id="find-replace" type="text" placeholder="Replace with…" aria-label="Replacement text">
+            <label class="find-opt"><input id="find-regex" type="checkbox"> regex</label>
+            <button type="button" class="btn small ghost" id="find-prev" title="Previous match">↑</button>
+            <button type="button" class="btn small ghost" id="find-next" title="Next match">↓</button>
+            <button type="button" class="btn small" id="find-replace-one">Replace</button>
+            <button type="button" class="btn small" id="find-replace-all">All</button>
+            <span id="find-count" class="muted small"></span>
+            <button type="button" class="icon-btn" id="find-close" aria-label="Close find bar">✕</button>
+          </div>
+
+          <div id="slash-menu" class="slash-menu" hidden></div>
+
+          <div class="editor-wrap">
+            <div id="gutter" class="gutter" aria-hidden="true">1</div>
+            <textarea id="content" spellcheck="true" placeholder="Write markdown here…&#10;&#10;# Heading&#10;**bold**, *italic*, `code`&#10;- a list item&#10;> a quote"></textarea>
+          </div>
+        </section>
+
+        <section class="preview-pane" aria-label="Preview">
+          <article id="preview" class="markdown-body"></article>
+        </section>
+      </div>
+
+      <aside id="toc-panel" class="toc-panel" hidden aria-label="Outline and links">
+        <div class="toc-head">
+          <h2>Outline</h2>
+          <button type="button" class="icon-btn" id="toc-close" aria-label="Close panel">✕</button>
+        </div>
+        <nav id="toc-list" class="toc-list"></nav>
+        <section class="toc-section">
+          <h3 data-i18n="sec.links">Links</h3>
+          <div id="links-list" class="toc-links"><span class="muted small">No links in this note.</span></div>
+        </section>
+        <section class="toc-section">
+          <h3 data-i18n="sec.similar">Similar notes</h3>
+          <div id="similar-list" class="toc-links"><span class="muted small">Nothing similar yet.</span></div>
+        </section>
+      </aside>
+
+      <!-- Bulk action bar (appears only while notes are selected) -->
+      <div id="bulk-bar" class="bulk-bar" hidden>
+        <span id="bulk-count" class="bulk-count">0 selected</span>
+        <button type="button" class="btn small" data-bulk="pin">Pin</button>
+        <button type="button" class="btn small" data-bulk="unpin">Unpin</button>
+        <input id="bulk-tag" class="bulk-tag" type="text" placeholder="tag" maxlength="30" aria-label="Tag for the bulk action">
+        <button type="button" class="btn small" data-bulk="add_tag">Add tag</button>
+        <button type="button" class="btn small" data-bulk="remove_tag">Remove tag</button>
+        <button type="button" class="btn small ghost-danger" id="bulk-delete">Delete</button>
+        <button type="button" class="btn small ghost-danger" id="bulk-purge" hidden>Delete forever</button>
+        <button type="button" class="btn small" id="bulk-restore" hidden>Restore</button>
+        <button type="button" class="btn small ghost" id="bulk-clear">Clear</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ───────── Transfer dialog (export / import / templates) ───────── -->
+  <dialog id="transfer-dialog" class="modal">
+    <div class="modal-head">
+      <h2>Import, export &amp; templates</h2>
+      <button type="button" class="icon-btn" data-close-dialog="transfer-dialog" aria-label="Close">✕</button>
+    </div>
+    <section class="modal-section">
+      <h3 data-i18n="sec.export">Export</h3>
+      <p class="muted small" data-i18n="tr.exportNote">Your notes leave the browser as normal files — nothing is uploaded anywhere.</p>
+      <div class="btn-row">
+        <a class="btn" id="export-md" href="/export.md" download data-i18n="tr.expMd">⬇ All notes as Markdown (.md)</a>
+        <a class="btn" id="export-json" href="/export.json" download data-i18n="tr.expJson">⬇ Full backup (.json)</a>
+        <a class="btn" id="export-zip" href="/export.zip" download data-i18n="tr.expZip">⬇ One .md per note (.zip)</a>
+      </div>
+      <div class="enc-backup">
+        <input id="backup-pass" type="password" placeholder="Password for an encrypted backup" autocomplete="new-password" aria-label="Backup password">
+        <button id="pick-backup-zip" type="button" class="btn small" data-i18n="tr.expEnc">⬇ Encrypted backup (.zip.enc)</button>
+      </div>
+      <p class="muted small" data-i18n="tr.encNote">The archive is encrypted in the browser (AES-GCM, PBKDF2) before it is written to disk, so the password never leaves this page. Import the same file here to restore it — the app asks for the password again.</p>
+    </section>
+    <section class="modal-section">
+      <h3 data-i18n="sec.import">Import</h3>
+      <p class="muted small" data-i18n="tr.dropHint">Drop .md or backup .json files here, or pick them. Markdown files become notes titled after their first heading.</p>
+      <div id="dropzone" class="dropzone" tabindex="0">
+        <input id="import-files" type="file" accept=".md,.markdown,.txt,.json,text/markdown,application/json" multiple hidden>
+        <span><span data-i18n="tr.dropText">Drop files or</span> <button type="button" class="link-btn" id="pick-files" data-i18n="tr.browse">browse</button></span>
+      </div>
+      <div id="import-summary" class="muted small"></div>
+      <p class="muted small" data-i18n="tr.zipNote">A .zip of Markdown files (Obsidian, Notion, Evernote export) is imported in one go.</p>
+      <input id="import-zip" type="file" accept=".zip,.enc,application/zip,application/octet-stream" hidden>
+      <button type="button" class="btn small" id="pick-zip" data-i18n="tr.importZip">⬆ Import a zip archive or encrypted backup</button>
+    </section>
+    <section class="modal-section">
+      <h3 data-i18n="sec.snapshots">Safety copies</h3>
+      <p class="muted small" data-i18n="tr.snapNote">Kept inside notes.db — one automatic copy a day, plus any you take by hand.</p>
+      <div class="btn-row">
+        <button type="button" class="btn small" id="snapshot-now" data-i18n="tr.snapTake">Take a copy now</button>
+      </div>
+      <ul id="snapshot-list" class="history-list"></ul>
+    </section>
+    <section class="modal-section">
+      <h3 data-i18n="sec.templates">Templates</h3>
+      <div id="template-list" class="template-list"></div>
+    </section>
+  </dialog>
+
+  <!-- ───────── Version history dialog ───────── -->
+  <dialog id="history-dialog" class="modal">
+    <div class="modal-head">
+      <h2 data-i18n="sec.history">Version history</h2>
+      <button type="button" class="icon-btn" data-close-dialog="history-dialog" aria-label="Close">✕</button>
+    </div>
+    <ul id="history-list" class="history-list"></ul>
+    <div class="modal-foot">
+      <span class="muted small" data-i18n="tr.histNote">A snapshot is kept every time a note is saved with different text (last 30 per note).</span>
+    </div>
+  </dialog>
+
+  <!-- ───────── Blank-title dialog ───────── -->
+  <dialog id="title-dialog" class="modal small-modal">
+    <div class="modal-head">
+      <h2 data-i18n="d.title">Give your note a title</h2>
+      <button type="button" class="icon-btn" data-close-dialog="title-dialog" aria-label="Close">✕</button>
+    </div>
+    <p class="muted small" data-i18n="tr.titleHint">The first line of your text is used as the suggestion.</p>
+    <input id="title-dialog-input" class="dialog-input" type="text" maxlength="200" placeholder="Note title">
+    <div class="btn-row end">
+      <button type="button" class="btn ghost" data-close-dialog="title-dialog" data-i18n="btn.cancel">Cancel</button>
+      <button type="button" class="btn primary" id="title-dialog-ok" data-i18n="tr.titleSave">Save note</button>
+    </div>
+  </dialog>
+
+  <!-- ───────── Command palette ───────── -->
+  <dialog id="palette-dialog" class="modal palette-modal">
+    <div class="modal-head">
+      <h2 data-i18n="d.palette">Command palette</h2>
+      <button type="button" class="icon-btn" data-close-dialog="palette-dialog" aria-label="Close">✕</button>
+    </div>
+    <input id="palette-input" class="dialog-input" type="text" placeholder="Jump to a note or run a command…" autocomplete="off" aria-label="Command palette input">
+    <ul id="palette-results" class="palette-results" role="listbox" aria-label="Results"></ul>
+    <div class="modal-foot"><span class="muted small" data-i18n="pal.foot">↑ ↓ to move · Enter to run · Esc to close</span></div>
+  </dialog>
+
+  <!-- ───────── Settings ───────── -->
+  <dialog id="settings-dialog" class="modal">
+    <div class="modal-head">
+      <h2>Settings</h2>
+      <button type="button" class="icon-btn" data-close-dialog="settings-dialog" aria-label="Close">✕</button>
+    </div>
+    <section class="modal-section">
+      <h3 data-i18n="set.appearance">Appearance</h3>
+      <label class="field-row">
+        <span data-i18n="set.language">Language</span>
+        <select id="pref-lang">
+          <option value="en">English</option>
+          <option value="tr">Türkçe</option>
+        </select>
+      </label>
+      <label class="field-row">
+        <span data-i18n="set.theme">Theme</span>
+        <select id="pref-theme">
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+          <option value="auto">Follow system</option>
+        </select>
+      </label>
+      <label class="field-row">
+        <span data-i18n="set.font">Editor font</span>
+        <select id="pref-font">
+          <option value="mono">Monospace</option>
+          <option value="sans">Sans-serif</option>
+          <option value="serif">Serif</option>
+        </select>
+      </label>
+      <label class="field-row">
+        <span><span data-i18n="set.size">Editor text size</span> <b id="pref-size-label">15px</b></span>
+        <input id="pref-size" type="range" min="12" max="22" step="1">
+      </label>
+      <label class="field-row">
+        <span data-i18n="set.compact">Compact note list</span>
+        <input id="pref-compact" type="checkbox">
+      </label>
+      <label class="field-row">
+        <span data-i18n="set.spellcheck">Spell check in the editor</span>
+        <input id="pref-spellcheck" type="checkbox">
+      </label>
+    </section>
+    <section class="modal-section">
+      <h3 data-i18n="set.writing">Writing</h3>
+      <label class="field-row">
+        <span data-i18n="set.goal">Word goal (0 = off)</span>
+        <input id="pref-goal" type="number" min="0" max="200000" step="50">
+      </label>
+      <label class="field-row">
+        <span data-i18n="set.gutter">Line numbers</span>
+        <input id="pref-gutter" type="checkbox">
+      </label>
+    </section>
+    <section class="modal-section">
+      <h3 data-i18n="set.keys">Keyboard shortcuts</h3>
+      <p class="muted small" data-i18n="set.keysNote">Click a key to change it. Combinations the browser owns (Ctrl+N, Ctrl+T, Ctrl+W, Ctrl+P…) are refused on purpose.</p>
+      <div id="keys-editor" class="keys-editor"></div>
+      <div class="btn-row end">
+        <button id="keys-reset" type="button" class="btn small ghost" data-i18n="set.keysReset">Reset to defaults</button>
+      </div>
+    </section>
+    <section class="modal-section">
+      <h3 data-i18n="set.help">Help</h3>
+      <div class="field-row">
+        <span data-i18n="set.tour">Guided tour</span>
+        <button id="tutorial-reset" type="button" class="btn small ghost" data-i18n="set.tourBtn">Show the tour again</button>
+      </div>
+      <p class="muted small" data-i18n="set.tourNote">The tour appears once, on the very first launch. That flag is stored in notes.db on the server, so it travels with your notes instead of this browser.</p>
+    </section>
+    <div class="modal-foot">
+      <span class="muted small" data-i18n="set.foot">Settings live in this browser only; your notes stay in notes.db.</span>
+    </div>
+  </dialog>
+
+  <!-- ───────── Statistics ───────── -->
+  <dialog id="stats-dialog" class="modal">
+    <div class="modal-head">
+      <h2 data-i18n="d.stats">Statistics</h2>
+      <button type="button" class="icon-btn" data-close-dialog="stats-dialog" aria-label="Close">✕</button>
+    </div>
+    <div id="stats-body" class="stats-body"></div>
+    <section class="stats-extra">
+      <h3 data-i18n="sec.activity">Activity</h3>
+      <div id="heatmap" class="heatmap"></div>
+      <p class="muted small" id="heatmap-legend" data-i18n="stat.legend">Each square is a day; darker means more notes touched that day.</p>
+    </section>
+    <section class="stats-extra">
+      <h3 data-i18n="sec.duplicates">Possible duplicates</h3>
+      <div id="duplicates-list" class="dup-list"><span class="muted small">Checking…</span></div>
+    </section>
+  </dialog>
+
+  <!-- ───────── Access token (only when the server asks for one) ───────── -->
+  <dialog id="token-dialog" class="modal small-modal">
+    <div class="modal-head">
+      <h2 data-i18n="d.token">Access token</h2>
+      <button type="button" class="icon-btn" data-close-dialog="token-dialog" aria-label="Close">✕</button>
+    </div>
+    <section class="modal-section">
+      <p class="muted small" data-i18n="token.hint">This server was started with NOTEBOOK_TOKEN, so the notebook asks for the token once. It is kept in this browser.</p>
+      <input id="token-input" class="dialog-input" type="password" autocomplete="off" placeholder="token" data-i18n-ph="token.placeholder">
+    </section>
+    <div class="modal-foot">
+      <button id="token-save" type="button" class="btn small primary" data-i18n="token.save">Unlock</button>
+    </div>
+  </dialog>
+
+  <!-- ───────── Keyboard shortcuts ───────── -->
+  <dialog id="shortcuts-dialog" class="modal">
+    <div class="modal-head">
+      <h2>Keyboard shortcuts</h2>
+      <button type="button" class="icon-btn" data-close-dialog="shortcuts-dialog" aria-label="Close">✕</button>
+    </div>
+    <!-- Rows are generated from the SHORTCUTS table in app.js -->
+    <div class="shortcut-grid" id="shortcut-grid"></div>
+  </dialog>
+
+  <!-- ───────── Tasks across notes ───────── -->
+  <dialog id="tasks-dialog" class="modal">
+    <div class="modal-head">
+      <h2><span data-i18n="d.tasks">Tasks</span> <span id="tasks-summary" class="muted small"></span></h2>
+      <button type="button" class="icon-btn" data-close-dialog="tasks-dialog" aria-label="Close">✕</button>
+    </div>
+    <label class="field-row compact-row"><span data-i18n="tasks.showDone">Show completed</span><input type="checkbox" id="tasks-show-done"></label>
+    <ul id="tasks-list" class="task-list"></ul>
+  </dialog>
+
+  <!-- ───────── Link graph ───────── -->
+  <dialog id="graph-dialog" class="modal wide-modal">
+    <div class="modal-head">
+      <h2><span data-i18n="d.graph">Link graph</span> <span id="graph-summary" class="muted small"></span></h2>
+      <button type="button" class="icon-btn" data-close-dialog="graph-dialog" aria-label="Close">✕</button>
+    </div>
+    <canvas id="graph-canvas" width="820" height="460"></canvas>
+    <div class="modal-foot"><span class="muted small" data-i18n="graph.hint">Click a node to open that note. Lines are [[wiki links]].</span></div>
+  </dialog>
+
+  <!-- ───────── Version diff ───────── -->
+  <dialog id="diff-dialog" class="modal wide-modal">
+    <div class="modal-head">
+      <h2>Compare with <span id="diff-title">this version</span></h2>
+      <button type="button" class="icon-btn" data-close-dialog="diff-dialog" aria-label="Close">✕</button>
+    </div>
+    <div class="diff-legend">
+      <span class="diff-chip removed">removed</span>
+      <span class="diff-chip added">added</span>
+      <span class="muted small" id="diff-summary"></span>
+    </div>
+    <div class="diff-grid">
+      <div class="diff-col"><h3 data-i18n="sec.oldVersion">Saved version</h3><div id="diff-old" class="diff-body"></div></div>
+      <div class="diff-col"><h3 data-i18n="sec.currentText">Current text</h3><div id="diff-new" class="diff-body"></div></div>
+    </div>
+  </dialog>
+
+  <!-- ───────── Broken wiki links ───────── -->
+  <dialog id="broken-dialog" class="modal">
+    <div class="modal-head">
+      <h2>Broken wiki links</h2>
+      <button type="button" class="icon-btn" data-close-dialog="broken-dialog" aria-label="Close">✕</button>
+    </div>
+    <p class="muted small">These <code>[[links]]</code> point at notes that do not exist yet. Create the note and the link starts working.</p>
+    <div id="broken-list" class="broken-list"></div>
+    <div class="modal-foot">
+      <span id="broken-summary" class="muted small"></span>
+      <button id="broken-refresh" type="button" class="btn small ghost" data-i18n="btn.refresh">Refresh</button>
+    </div>
+  </dialog>
+
+  <!-- ───────── Clean up ───────── -->
+  <dialog id="cleanup-dialog" class="modal">
+    <div class="modal-head">
+      <h2>Clean up this note</h2>
+      <button type="button" class="icon-btn" data-close-dialog="cleanup-dialog" aria-label="Close">✕</button>
+    </div>
+    <p class="muted small" data-i18n="cl.hint">Fixes messy Markdown without touching your words.</p>
+    <ul id="cleanup-list" class="cleanup-list"></ul>
+    <div class="btn-row end">
+      <button type="button" class="btn ghost" data-close-dialog="cleanup-dialog" data-i18n="btn.cancel">Cancel</button>
+      <button type="button" class="btn primary" id="cleanup-apply" data-i18n="cl.fix">Fix everything</button>
+    </div>
+  </dialog>
+
+  <!-- ───────── Quick capture ───────── -->
+  <dialog id="capture-dialog" class="modal small-modal">
+    <div class="modal-head">
+      <h2>Quick capture</h2>
+      <button type="button" class="icon-btn" data-close-dialog="capture-dialog" aria-label="Close">✕</button>
+    </div>
+    <p class="muted small">Goes straight into the “Inbox” note with a timestamp — no title needed.</p>
+    <textarea id="capture-text" class="dialog-input" rows="4" placeholder="What just happened?"></textarea>
+    <div class="btn-row end">
+      <button type="button" class="btn ghost" data-close-dialog="capture-dialog" data-i18n="btn.cancel">Cancel</button>
+      <button type="button" class="btn primary" id="capture-save">Capture</button>
+    </div>
+  </dialog>
+
+  <!-- ───────── Conflict ───────── -->
+  <dialog id="conflict-dialog" class="modal small-modal">
+    <div class="modal-head">
+      <h2>This note changed elsewhere</h2>
+      <button type="button" class="icon-btn" data-close-dialog="conflict-dialog" aria-label="Close">✕</button>
+    </div>
+    <p class="muted small">Another tab or window saved a newer version while you were typing. Pick what to keep:</p>
+    <pre id="conflict-preview" class="conflict-preview"></pre>
+    <div class="btn-row end">
+      <button type="button" class="btn ghost" id="conflict-theirs" data-i18n="conflict.theirs">Keep the saved one</button>
+      <button type="button" class="btn primary" id="conflict-mine" data-i18n="conflict.mine">Keep my text</button>
+    </div>
+  </dialog>
+
+  <!-- ───────── Encrypt / decrypt ───────── -->
+  <dialog id="crypto-dialog" class="modal small-modal">
+    <div class="modal-head">
+      <h2 id="crypto-title">Encrypt this note</h2>
+      <button type="button" class="icon-btn" data-close-dialog="crypto-dialog" aria-label="Close">✕</button>
+    </div>
+    <p class="muted small" id="crypto-hint">The text is encrypted in the browser. <strong>If you forget the password the text is gone</strong> — there is no recovery.</p>
+    <input id="crypto-pass" class="dialog-input" type="password" placeholder="Password" autocomplete="new-password">
+    <input id="crypto-pass2" class="dialog-input" type="password" placeholder="Repeat password" autocomplete="new-password">
+    <div class="btn-row end">
+      <button type="button" class="btn ghost" data-close-dialog="crypto-dialog" data-i18n="btn.cancel">Cancel</button>
+      <button type="button" class="btn primary" id="crypto-ok" data-i18n="crypto.ok">Continue</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toast-text"></span>
+    <button type="button" id="toast-action" class="toast-action" hidden></button>
+  </div>
+
+  <div id="wiki-menu" class="wiki-menu" hidden role="listbox" aria-label="Link to a note"></div>
+
+  <!-- ───────── Language choice on the very first visit ───────── -->
+  <dialog id="lang-dialog" class="modal lang-modal">
+    <div class="lang-gate">
+      <span class="lang-flag" aria-hidden="true">🌍</span>
+      <h2 id="lang-gate-title">Choose your language</h2>
+      <p class="muted small" id="lang-gate-note">Dilini seç · Pick the language for the interface. You can change it later in Settings.</p>
+      <div class="lang-buttons">
+        <button type="button" class="btn primary lang-btn" data-lang="tr">
+          <strong>Türkçe</strong><span>Türkçe devam et</span>
+        </button>
+        <button type="button" class="btn lang-btn" data-lang="en">
+          <strong>English</strong><span>Continue in English</span>
+        </button>
+      </div>
+      <p class="muted small" id="lang-gate-foot">Yazdıkların hep sende kalır · your notes never leave this machine.</p>
+    </div>
+  </dialog>
+
+  <!-- ───────── First-run guided tour ───────── -->
+  <div id="tutorial" class="tutorial" hidden>
+    <div class="tutorial-mask" data-part="top"></div>
+    <div class="tutorial-mask" data-part="bottom"></div>
+    <div class="tutorial-mask" data-part="left"></div>
+    <div class="tutorial-mask" data-part="right"></div>
+    <div id="tutorial-ring" class="tutorial-ring" hidden></div>
+    <div id="tutorial-card" class="tutorial-card" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+      <div class="tutorial-head">
+        <h2 id="tutorial-title">Welcome</h2>
+        <span id="tutorial-step-no" class="tutorial-step-no">1 / 6</span>
+      </div>
+      <p id="tutorial-text" class="tutorial-text"></p>
+      <div id="tutorial-dots" class="tutorial-dots"></div>
+      <div class="tutorial-foot">
+        <button id="tutorial-skip" type="button" class="btn small ghost">Skip the tour</button>
+        <div class="tutorial-nav">
+          <button id="tutorial-prev" type="button" class="btn small ghost">Back</button>
+          <button id="tutorial-next" type="button" class="btn small primary">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
